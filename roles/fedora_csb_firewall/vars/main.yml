@@ -1,0 +1,6 @@
+---
+fedora_csb_firewall_packages:
+  - firewalld
+  - python3-firewall
+
+fedora_csb_firewall_zone: home

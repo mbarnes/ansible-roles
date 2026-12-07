@@ -1,0 +1,8 @@
+---
+dependencies:
+  - role: fedora_csb_firewall
+    vars:
+      fedora_csb_firewall_services:
+        - http
+        - https
+        - squid

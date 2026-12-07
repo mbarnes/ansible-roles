@@ -1,0 +1,39 @@
+- name: Configure CSB firewall
+  become: true
+  block:
+
+    - name: Install firewall packages
+      ansible.builtin.package:
+        name: "{{ fedora_csb_firewall_packages }}"
+
+    - name: Ensure firewalld is running and enabled
+      ansible.builtin.systemd_service:
+        name: firewalld.service
+        state: started
+        enabled: true
+
+    - name: Ensure firewalld policy directory exists
+      ansible.builtin.file:
+        path: /etc/firewalld/policies
+        state: directory
+        mode: u=rwx,g=rx,o=rx
+        owner: root
+        group: root
+
+    - name: Install outbound isolation policy
+      ansible.builtin.template:
+        src: block-home-egress.xml.j2
+        dest: /etc/firewalld/policies/block-home-egress.xml
+        mode: u=rw,g=r,o=r
+        owner: root
+        group: root
+      notify: Reload firewalld.service
+
+    - name: Add services to firewall
+      ansible.posix.firewalld:
+        service: "{{ item }}"
+        state: enabled
+        immediate: true
+        permanent: true
+        zone: "{{ fedora_csb_firewall_zone }}"
+      loop: "{{ fedora_csb_firewall_services }}"

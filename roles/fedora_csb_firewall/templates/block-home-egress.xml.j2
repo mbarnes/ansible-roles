@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policy target="CONTINUE" priority="-100">
+  <ingress-zone name="HOST"/>
+  <egress-zone name="ANY"/>
+  <short>Block host access to home LAN</short>
+
+  <rule family="ipv4" priority="-100">
+    <destination address="{{ local_area_dns_ipv4_address | mandatory }}"/>
+    <port port="53" protocol="udp"/>
+    <accept/>
+  </rule>
+
+  <rule family="ipv4" priority="-100">
+    <destination address="{{ local_area_dns_ipv4_address | mandatory }}"/>
+    <port port="53" protocol="tcp"/>
+    <accept/>
+  </rule>
+
+  <rule family="ipv4" priority="-100">
+    <destination address="{{ local_area_dhcp_ipv4_address | mandatory }}"/>
+    <port port="67" protocol="udp"/>
+    <accept/>
+  </rule>
+
+  <rule family="ipv4" priority="-90">
+    <destination address="{{ ansible_default_ipv4.network ~ '/' ~ ansible_default_ipv4.prefix }}"/>
+    <reject/>
+  </rule>
+</policy>
