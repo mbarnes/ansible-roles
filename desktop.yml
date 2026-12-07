@@ -27,18 +27,6 @@
     # Necessary for the secrets role because the password store repo is private.
     ansible_ssh_common_args: -o ForwardAgent=yes
 
-  pre_tasks:
-
-    - name: Check for necessary inventory variables
-      ansible.builtin.assert:
-        that: "item is defined"
-        msg: "Missing required variables \"{{ item }}\". Please add this to your inventory."
-      loop:
-        - local_area_network
-        - local_area_netmask
-      tags:
-        - always
-
   roles:
 
     # -----------------------------

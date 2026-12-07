@@ -29,18 +29,6 @@
     git_dev_user_email: mbarnes@fedorapeople.org
     git_dev_user_signingkey: 612E87B275813A59
 
-  pre_tasks:
-
-    - name: Check for necessary inventory variables
-      ansible.builtin.assert:
-        that: "item is defined"
-        msg: "Missing required variable \"{{ item }}\". Please add this to your inventory."
-      loop:
-        - local_area_network
-        - local_area_netmask
-      tags:
-        - always
-
   roles:
 
     # -----------------------------
