@@ -1,4 +1,7 @@
 ---
+redhat_aro_hcp_git_repository: git@github.com:mbarnes/ARO-HCP.git
+redhat_aro_hcp_git_clone_dest: "{{ ansible_user_dir }}/git/github.com/mbarnes/ARO-HCP"
+
 redhat_aro_hcp_testing_gist_url: >
   https://gist.githubusercontent.com/mbarnes/fda6047c9b236473f07f310250ce9bc3/raw/aro_hcp_testing
 

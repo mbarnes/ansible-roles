@@ -95,6 +95,12 @@
     dest: "{{ common_user_bash_aliases_dir }}/"
     mode: u=rw,g=rw,o=r
 
+- name: Clone the ARO-HCP git repository  # noqa: latest
+  ansible.builtin.git:
+    repo: "{{ redhat_aro_hcp_git_repository }}"
+    dest: "{{ redhat_aro_hcp_git_clone_dest }}"
+    update: false
+
 - name: Install Azure Bicep CLI
   ansible.builtin.command:
     cmd: az bicep install
