@@ -85,7 +85,9 @@
         - common_user
         - user
 
-    - role: tmux
+    - role: tmux_session
+      vars:
+        tmux_session_name: home
       tags:
         - common_user
         - user
