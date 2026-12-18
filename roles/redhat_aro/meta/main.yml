@@ -5,6 +5,10 @@ dependencies:
   - role: docker
   - role: githubcli
   - role: golang
+  - role: tmux_session
+    vars:
+      tmux_session_name: work
+      tmux_session_start_directory: "{{ redhat_aro_hcp_git_clone_dest }}"
   - role: usbip_client
     when: usbip_client | default(False)
   - role: usbip_server
