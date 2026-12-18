@@ -1,0 +1,14 @@
+[Unit]
+Description=tmux session %I
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=START_DIRECTORY=%h
+EnvironmentFile=-{{ tmux_session_environment_dir }}/%n.env
+ExecCondition=/bin/sh -c '! /usr/bin/tmux has-session -t "%I"'
+ExecStart=/usr/bin/tmux new-session -d -s "%I" -c "${START_DIRECTORY}"
+ExecStop=/usr/bin/tmux kill-session -t "%I"
+
+[Install]
+WantedBy=default.target

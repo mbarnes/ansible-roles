@@ -1,0 +1,2 @@
+---
+tmux_session_service_name: "tmux-session@{{ tmux_session_name | mandatory }}.service"
