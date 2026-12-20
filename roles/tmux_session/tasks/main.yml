@@ -1,4 +1,10 @@
 ---
+- name: Ensure a directory for systemd user units exists
+  ansible.builtin.file:
+    path: "{{ xdg_config_home }}/systemd/user"
+    state: directory
+    mode: u=rwx,g=rx,o=rx
+
 - name: Install a tmux session template unit
   ansible.builtin.template:
     src: tmux-session@.service.j2
