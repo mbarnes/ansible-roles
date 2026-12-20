@@ -13,3 +13,4 @@ dependencies:
     when: usbip_client | default(False)
   - role: usbip_server
     when: usbip_server | default(False)
+  - role: xdg

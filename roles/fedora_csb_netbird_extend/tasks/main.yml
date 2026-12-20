@@ -15,7 +15,7 @@
 
 - name: Remove the old location for netbird-extend.py
   ansible.builtin.file:
-    path: "{{ ansible_user_dir }}/.local/bin/netbird-extend.py"
+    path: "{{ xdg_executable_home }}/netbird-extend.py"
     state: absent
 
 - name: Install systemd user units

@@ -52,7 +52,7 @@
 - name: Add kinit-redhat shell script
   ansible.builtin.template:
     src: kinit-redhat.j2
-    dest: "{{ ansible_user_dir }}/.local/bin/kinit-redhat"
+    dest: "{{ xdg_executable_home }}/kinit-redhat"
     mode: u=rwx,g=rx,o=rx
 
 - name: Add systemd units to acquire Kerberos ticket

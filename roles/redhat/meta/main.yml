@@ -19,3 +19,4 @@ dependencies:
   - role: redhat_ipa
     when: ansible_distribution == 'Debian'
   - role: secrets
+  - role: xdg

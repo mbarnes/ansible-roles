@@ -114,13 +114,13 @@
     - name: "{{ github_release_repo }} : Copy binary from zip file"
       ansible.builtin.copy:
         src: "{{ github_release_temp_dir.path }}/{{ github_release_zip_binary_path }}"
-        dest: "{{ ansible_user_dir }}/.local/bin/{{ github_release_binary_name }}"
+        dest: "{{ xdg_executable_home }}/{{ github_release_binary_name }}"
         mode: u=rwx,g=rx,o=rx
 
 - name: "{{ github_release_repo }} : Install binary file"
   ansible.builtin.get_url:
     url: "{{ github_release_bin_asset.browser_download_url }}"
     checksum: "{{ github_release_bin_asset.digest }}"
-    dest: "{{ ansible_user_dir }}/.local/bin/{{ github_release_binary_name | default(github_release_repo) }}"
+    dest: "{{ xdg_executable_home }}/{{ github_release_binary_name | default(github_release_repo) }}"
     mode: u=rwx,g=rx,o=rx
   when: github_release_bin_asset != none

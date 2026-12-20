@@ -1,0 +1,12 @@
+---
+# Reference: https://specifications.freedesktop.org/basedir/latest/
+
+# The XDG Base Directory Specification states:
+#
+#   User-specific executable files may be stored in $HOME/.local/bin.
+#   Distributions should ensure this directory shows up in the UNIX
+#   $PATH environment variable, at an appropriate place.
+#
+# The specification does not allow for overriding the location, which
+# is why this is defined in vars and not defaults.
+xdg_executable_home: "{{ ansible_user_dir }}/.local/bin"

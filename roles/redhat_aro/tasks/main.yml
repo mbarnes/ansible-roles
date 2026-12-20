@@ -116,9 +116,9 @@
   ansible.builtin.command:
     cmd: >
       az aks install-cli
-      --install-location {{ ansible_user_dir }}/.local/bin/kubectl
-      --kubelogin-install-location {{ ansible_user_dir }}/.local/bin/kubelogin
-    creates: "{{ ansible_user_dir }}/.local/bin/kubectl"
+      --install-location {{ xdg_executable_home }}/kubectl
+      --kubelogin-install-location {{ xdg_executable_home }}/kubelogin
+    creates: "{{ xdg_executable_home }}/kubectl"
 
 - name: Install the latest ocm-cli release
   ansible.builtin.import_role:

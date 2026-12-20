@@ -59,7 +59,7 @@
 - name: Add helpful shell scripts
   ansible.builtin.copy:
     src: rhsso
-    dest: "{{ ansible_user_dir }}/.local/bin/"
+    dest: "{{ xdg_executable_home }}/"
     mode: u=rwx,g=rx,o=rx
 
 - name: Configure git proxy for gitlab.cee.redhat.com
@@ -71,7 +71,7 @@
 - name: Install yubikey_export bash script
   ansible.builtin.copy:
     src: yubikey_export
-    dest: "{{ ansible_user_dir }}/.local/bin/yubikey_export"
+    dest: "{{ xdg_executable_home }}/"
     mode: u=rwx,g=rwx,o=rx
   when: usbip_server | default(False)
 

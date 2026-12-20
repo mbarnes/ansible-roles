@@ -1,0 +1,6 @@
+---
+- name: Ensure a directory for user-specific executable files exists
+  ansible.builtin.file:
+    path: "{{ xdg_executable_home }}"
+    state: directory
+    mode: u=rwx,g=rwx,o=rx
