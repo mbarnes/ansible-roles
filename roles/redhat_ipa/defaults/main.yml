@@ -2,3 +2,9 @@
 redhat_ipa_username: "{{ ansible_user_id }}"
 redhat_ipa_password_filename: "ipa-password"
 redhat_ipa_encrypted_credstore_dir: "{{ xdg_config_home }}/credstore.encrypted"
+
+# How often kinit-redhat checks the Kerberos ticket. This also sets the
+# renewal threshold kinit-redhat passes to "krenew -H", at twice this
+# value, so that every ticket is renewed at least one check before it
+# can expire.
+redhat_ipa_timer_interval_minutes: 15

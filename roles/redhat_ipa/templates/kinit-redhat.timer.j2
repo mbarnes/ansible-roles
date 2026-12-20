@@ -3,7 +3,7 @@ Description=Acquire the Red Hat IPA Kerberos ticket
 
 [Timer]
 OnStartupSec=0
-OnUnitActiveSec=15m
+OnUnitActiveSec={{ redhat_ipa_timer_interval_minutes }}m
 
 [Install]
 WantedBy=default.target

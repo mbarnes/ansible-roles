@@ -64,29 +64,42 @@
     - kinit-redhat.timer
     - kinit-redhat.service
 
-# The path unit does not work on CSB hosts since they store
-# credentials in the Kerberos Cache Manager (KCM) instead of
-# basic cache files. But it's harmless to install and start.
-- name: Add systemd units for automatic Kerberos renewal
-  ansible.builtin.copy:
-    src: "{{ item }}"
-    dest: "{{ xdg_config_home }}/systemd/user/"
-    mode: u=rw,g=r,o=r
+# Renewal is now done by kinit-redhat itself, which calls krenew once
+# per timer tick rather than running it as a daemon. The path unit that
+# used to start that daemon never worked on CSB hosts anyway, since they
+# store credentials in the Kerberos Cache Manager (KCM) instead of basic
+# cache files at the path it watched.
+- name: Find any obsolete Kerberos renewal units
+  ansible.builtin.stat:
+    path: "{{ xdg_config_home }}/systemd/user/{{ item }}"
+  register: redhat_ipa_krenew_units
   loop:
     - krenew.path
     - krenew.service
 
+- name: Stop any obsolete Kerberos renewal units
+  ansible.builtin.systemd_service:
+    name: "{{ item.item }}"
+    enabled: false
+    state: stopped
+    scope: user
+  loop: "{{ redhat_ipa_krenew_units.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists
+
+- name: Remove any obsolete Kerberos renewal units
+  ansible.builtin.file:
+    path: "{{ xdg_config_home }}/systemd/user/{{ item }}"
+    state: absent
+  loop:
+    - krenew.path
+    - krenew.service
+
+# This reloads the service manager after the removals above.
 - name: Start automatic Kerberos ticket acquisition
   ansible.builtin.systemd_service:
     name: kinit-redhat.timer
-    daemon_reload: true
-    enabled: true
-    state: started
-    scope: user
-
-- name: Start automatic Kerberos ticket renewal
-  ansible.builtin.systemd_service:
-    name: krenew.path
     daemon_reload: true
     enabled: true
     state: started

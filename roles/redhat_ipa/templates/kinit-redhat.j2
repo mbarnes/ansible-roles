@@ -7,13 +7,24 @@ set -euo pipefail
 # of a CREDENTIALS_DIRECTORY variable. If absent - meaning the script
 # was invoked directly - invoke itself through systemd.
 #
-# The service unit skips the kinit when a valid ticket already exists
-# (see its ExecCondition), so report the ticket either way rather than
-# leaving a direct invocation looking like it did nothing.
+# Report the resulting ticket so a direct invocation never looks like it
+# did nothing, which is the common case when a ticket is already valid.
 if [[ -z "${CREDENTIALS_DIRECTORY:-}" ]]
 then
   systemctl --user start kinit-redhat.service
   exec klist
+fi
+
+# Renewing an existing ticket needs no password, so try that first. The
+# threshold below is twice the timer interval, making this a no-op until
+# the second to last check before the ticket would expire, so the ticket
+# is always renewed while still valid. Renewal fails once renew_lifetime
+# (see krb5.conf) is exhausted, or when there is no ticket at all - after
+# a reboot, say - and only then is the password needed. Both are routine,
+# so keep krenew quiet and let a real problem surface from kinit instead.
+if krenew -H {{ (redhat_ipa_timer_interval_minutes | int) * 2 }} 2> /dev/null
+then
+  exit 0
 fi
 
 password_file="${CREDENTIALS_DIRECTORY}/{{ redhat_ipa_password_filename }}"
@@ -25,4 +36,3 @@ then
 fi
 
 kinit "{{ redhat_ipa_username }}@IPA.REDHAT.COM" < "$password_file" > /dev/null
-systemctl --user start krenew.service
