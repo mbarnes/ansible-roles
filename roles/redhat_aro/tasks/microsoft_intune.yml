@@ -34,11 +34,6 @@
         components: main
         signed_by: "{{ redhat_aro_microsoft_rolling_signing_key_path }}"
 
-    - name: Remove old-style main apt repository for Ubuntu
-      ansible.builtin.file:
-        path: "/etc/apt/sources.list.d/microsoft-{{ ansible_distribution | lower }}-{{ ansible_distribution_release }}-prod.list"
-        state: absent
-
     - name: Add Microsoft's "insiders fast" apt repository for Ubuntu
       ansible.builtin.deb822_repository:
         name: "microsoft-{{ ansible_distribution | lower }}-{{ ansible_distribution_release }}-insiders-fast"
@@ -48,11 +43,6 @@
         components: main
         signed_by: "{{ redhat_aro_microsoft_rolling_signing_key_path }}"
 
-    - name: Remove old-style "insiders fast" apt repository for Ubuntu
-      ansible.builtin.file:
-        path: "/etc/apt/sources.list.d/microsoft-{{ ansible_distribution | lower }}-{{ ansible_distribution_release }}-insiders-fast.list"
-        state: absent
-
     - name: Add Microsoft's apt repository for Edge browser
       ansible.builtin.deb822_repository:
         name: microsoft-edge
@@ -61,11 +51,6 @@
         suites: stable
         components: main
         signed_by: "{{ redhat_aro_microsoft_legacy_signing_key_path }}"
-
-    - name: Remove old-style apt repository for Edge browser
-      ansible.builtin.file:
-        path: "/etc/apt/sources.list.d/microsoft-edge.list"
-        state: absent
 
     - name: Install required packages for Microsoft Intune compliance
       ansible.builtin.apt:

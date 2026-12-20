@@ -19,11 +19,6 @@
     mode: u=rw,g=rw,o=r
   notify: Install tmux plugins
 
-- name: Remove old tmux dotfile (~/.tmux.conf)
-  ansible.builtin.file:
-    path: "{{ ansible_user_dir }}/.tmux.conf"
-    state: absent
-
 - name: Add a tmux shell alias
   ansible.builtin.copy:
     content: |

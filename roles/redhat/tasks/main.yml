@@ -50,12 +50,6 @@
     dest: "{{ common_user_bash_aliases_dir }}/"
     mode: u=rw,g=rw,o=r
 
-# Superseded by the tmux_session role
-- name: Remove old tmux-sessions alias file
-  ansible.builtin.file:
-    path: "{{ common_user_bash_aliases_dir }}/tmux-sessions"
-    state: absent
-
 - name: Add helpful shell scripts
   ansible.builtin.copy:
     src: rhsso

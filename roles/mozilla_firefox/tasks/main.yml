@@ -13,16 +13,6 @@
         components: main
         signed_by: https://packages.mozilla.org/apt/repo-signing-key.gpg
 
-    - name: Remove old system-wide trusted GPG key for Mozilla Firefox
-      ansible.builtin.file:
-        path: /etc/apt/trusted.gpg.d/mozilla.asc
-        state: absent
-
-    - name: Remove old-style apt repository for Mozilla Firefox
-      ansible.builtin.file:
-        path: /etc/apt/sources.list.d/mozilla.list
-        state: absent
-
     - name: Configure apt to prioritize Mozilla packages
       ansible.builtin.copy:
         content: |

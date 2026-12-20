@@ -73,21 +73,6 @@
       - org.videolan.VLC
     method: user
 
-# Stick to apt packages for basic desktop accessories.
-# Desktop integration of these flatpaks is still poor.
-- name: Remove flatpak applications
-  community.general.flatpak:
-    name:
-      - org.gnome.Calculator
-      - org.gnome.Characters
-      - org.gnome.Evince
-      - org.gnome.FileRoller
-      - org.gnome.gedit
-      - org.gnome.meld
-      - org.gnome.seahorse.Application
-    method: user
-    state: absent
-
 - name: Add user to more groups
   ansible.builtin.user:
     name: "{{ ansible_user_id }}"

@@ -65,11 +65,6 @@
         components: main
         signed_by: "{{ redhat_aro_microsoft_legacy_signing_key_path }}"
 
-    - name: Remove old-style apt repository for Azure CLI
-      ansible.builtin.file:
-        path: /etc/apt/sources.list.d/azure-cli.list
-        state: absent
-
     - name: Add packages for ARO development
       ansible.builtin.apt:
         name:
@@ -131,8 +126,3 @@
 - name: Configure host for Microsoft Intune
   ansible.builtin.include_tasks: microsoft_intune.yml
   when: enable_microsoft_intune | default(False)
-
-- name: Remove old yubikey_export bash function
-  ansible.builtin.file:
-    path: "{{ common_user_bash_aliases_dir }}/yubikey_export"
-    state: absent

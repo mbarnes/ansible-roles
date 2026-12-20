@@ -70,39 +70,6 @@
     - kinit-redhat.timer
     - kinit-redhat.service
 
-# Renewal is now done by kinit-redhat itself, which calls krenew once
-# per timer tick rather than running it as a daemon. The path unit that
-# used to start that daemon never worked on CSB hosts anyway, since they
-# store credentials in the Kerberos Cache Manager (KCM) instead of basic
-# cache files at the path it watched.
-- name: Find any obsolete Kerberos renewal units
-  ansible.builtin.stat:
-    path: "{{ xdg_config_home }}/systemd/user/{{ item }}"
-  register: redhat_ipa_krenew_units
-  loop:
-    - krenew.path
-    - krenew.service
-
-- name: Stop any obsolete Kerberos renewal units
-  ansible.builtin.systemd_service:
-    name: "{{ item.item }}"
-    enabled: false
-    state: stopped
-    scope: user
-  loop: "{{ redhat_ipa_krenew_units.results }}"
-  loop_control:
-    label: "{{ item.item }}"
-  when: item.stat.exists
-
-- name: Remove any obsolete Kerberos renewal units
-  ansible.builtin.file:
-    path: "{{ xdg_config_home }}/systemd/user/{{ item }}"
-    state: absent
-  loop:
-    - krenew.path
-    - krenew.service
-
-# This reloads the service manager after the removals above.
 - name: Start automatic Kerberos ticket acquisition
   ansible.builtin.systemd_service:
     name: kinit-redhat.timer
@@ -110,26 +77,3 @@
     enabled: true
     state: started
     scope: user
-
-# The password is now held as a systemd credential, which - unlike the
-# keyring - needs no active user D-Bus session. Clean up the obsolete
-# keyring entry on a best-effort basis: this needs an unlocked keyring,
-# and failing to remove it is harmless since nothing reads it anymore.
-- name: Remove the Red Hat IPA password from the default keyring
-  ansible.builtin.command:
-    argv:
-      - timeout
-      - "10"
-      - secret-tool
-      - clear
-      - redhat
-      - ipa
-  changed_when: false
-  failed_when: false
-
-# Superseded by the kinit-redhat timer, which - unlike cron - runs with
-# a user service manager and so can decrypt the systemd credential.
-- name: Remove the obsolete daily Kerberos ticket cron job
-  ansible.builtin.cron:
-    name: Acquire Kerberos ticket
-    state: absent

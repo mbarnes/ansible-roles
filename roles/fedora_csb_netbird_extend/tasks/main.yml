@@ -13,11 +13,6 @@
     mode: u=rwx,g=rx,o=rx
   become: true
 
-- name: Remove the old location for netbird-extend.py
-  ansible.builtin.file:
-    path: "{{ xdg_executable_home }}/netbird-extend.py"
-    state: absent
-
 - name: Ensure a directory for systemd user units exists
   ansible.builtin.file:
     path: "{{ xdg_config_home }}/systemd/user"

@@ -36,16 +36,6 @@
         components: stable
         signed_by: https://download.docker.com/linux/debian/gpg
 
-    - name: Remove old system-wide trusted GPG key for Docker
-      ansible.builtin.file:
-        path: /etc/apt/trusted.gpg.d/docker.asc
-        state: absent
-
-    - name: Remove old-style apt repository for Docker
-      ansible.builtin.file:
-        path: /etc/apt/sources.list.d/docker.list
-        state: absent
-
     # XXX Workaround for Docker on Debian Bullseye
     #     (Is this still needed on Debian Bookworm?)
     #     https://github.com/moby/libnetwork/issues/2331
