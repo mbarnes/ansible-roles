@@ -7,4 +7,11 @@ Description=Acquire the Red Hat IPA Kerberos ticket
 # password itself. See the comment there before restoring this.
 [Service]
 Type=oneshot
+
+# Drop the routine "Starting"/"Finished" pair the service manager logs
+# on every tick, which is all this unit would otherwise contribute to
+# the journal: kinit-redhat is silent unless something goes wrong.
+# Failures are logged above this level and still appear.
+LogLevelMax=warning
+
 ExecStart={{ ansible_user_dir }}/.local/bin/kinit-redhat

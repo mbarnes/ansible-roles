@@ -7,4 +7,13 @@ redhat_ipa_encrypted_credstore_dir: "{{ xdg_config_home }}/credstore.encrypted"
 # renewal threshold kinit-redhat passes to "krenew -H", at twice this
 # value, so that every ticket is renewed at least one check before it
 # can expire.
-redhat_ipa_timer_interval_minutes: 15
+#
+# An hour matches the interval krenew itself uses in daemon mode. The
+# value is not critical for renewal, which only needs to happen often
+# enough to beat the ticket lifetime: the KDC caps us at 10 hours, so
+# renewal lands around the 8 hour mark with several further attempts in
+# hand. What it does bound is how long a ticket stays missing after an
+# unexpected loss, such as the renewable lifetime running out once a
+# week. Logging in or booting does not wait for it, since the timer also
+# fires at startup.
+redhat_ipa_timer_interval_minutes: 60
