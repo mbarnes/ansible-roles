@@ -9,8 +9,14 @@
 - name: Install netbird-extend.py
   ansible.builtin.copy:
     src: netbird-extend.py
-    dest: "{{ ansible_user_dir }}/.local/bin/"
+    dest: /usr/local/bin/
     mode: u=rwx,g=rx,o=rx
+  become: true
+
+- name: Remove the old location for netbird-extend.py
+  ansible.builtin.file:
+    path: "{{ ansible_user_dir }}/.local/bin/netbird-extend.py"
+    state: absent
 
 - name: Install systemd user units
   ansible.builtin.copy:

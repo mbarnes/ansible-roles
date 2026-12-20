@@ -5,4 +5,4 @@ Description=Extend NetBird session
 ExecStart=/usr/bin/netbird login --extend
 RemainAfterExit=false
 Type=exec
-Environment=BROWSER=%h/.local/bin/netbird-extend.py
+Environment=BROWSER=/usr/local/bin/netbird-extend.py
