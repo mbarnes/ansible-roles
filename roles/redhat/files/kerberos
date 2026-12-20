@@ -1,1 +1,1 @@
-alias watch-krenew="if [[ -v TMUX ]]; then tmux rename-window krenew; fi; watch --interval 60 \"klist; echo; systemctl --user status krenew.service\""
+alias watch-kerberos="if [[ -v TMUX ]]; then tmux rename-window kerberos; fi; watch --interval 60 \"klist; echo; systemctl --user list-timers --no-pager kinit-redhat.timer | head -3; echo; systemctl --user show kinit-redhat.service -p Result -p ExecMainStatus -p ExecMainExitTimestamp\""
