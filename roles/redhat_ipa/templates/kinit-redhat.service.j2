@@ -1,7 +1,10 @@
 [Unit]
 Description=Acquire the Red Hat IPA Kerberos ticket
 
+# TEMPORARY WORKAROUND: there is deliberately no LoadCredentialEncrypted=
+# here. Encrypted credentials only became available to user services in
+# systemd 258, and Debian 13 ships 257, so kinit-redhat decrypts the
+# password itself. See the comment there before restoring this.
 [Service]
 Type=oneshot
-LoadCredentialEncrypted={{ redhat_ipa_password_filename }}
 ExecStart={{ ansible_user_dir }}/.local/bin/kinit-redhat

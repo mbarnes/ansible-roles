@@ -2,18 +2,7 @@
 
 set -euo pipefail
 
-# This script needs to be invoked through its systemd service unit to
-# decrypt the Kerberos password. This can be detected by the presence
-# of a CREDENTIALS_DIRECTORY variable. If absent - meaning the script
-# was invoked directly - invoke itself through systemd.
-#
-# Report the resulting ticket so a direct invocation never looks like it
-# did nothing, which is the common case when a ticket is already valid.
-if [[ -z "${CREDENTIALS_DIRECTORY:-}" ]]
-then
-  systemctl --user start kinit-redhat.service
-  exec klist
-fi
+password_file="{{ redhat_ipa_encrypted_credstore_dir }}/{{ redhat_ipa_password_filename }}"
 
 # Renewing an existing ticket needs no password, so try that first. The
 # threshold below is twice the timer interval, making this a no-op until
@@ -22,17 +11,42 @@ fi
 # (see krb5.conf) is exhausted, or when there is no ticket at all - after
 # a reboot, say - and only then is the password needed. Both are routine,
 # so keep krenew quiet and let a real problem surface from kinit instead.
-if krenew -H {{ (redhat_ipa_timer_interval_minutes | int) * 2 }} 2> /dev/null
+if ! krenew -H {{ (redhat_ipa_timer_interval_minutes | int) * 2 }} 2> /dev/null
 then
-  exit 0
+
+  if [[ ! -r "$password_file" ]]
+  then
+    echo "Credential file is missing or unreadable: $password_file" >&2
+    exit 1
+  fi
+
+  # TEMPORARY WORKAROUND: decrypt the password here instead of letting
+  # the service unit do it through LoadCredentialEncrypted=.
+  #
+  # Encrypted credentials only became available to *user* services in
+  # systemd 258. Debian 13 ships 257, where a per-user service manager
+  # has neither the $XDG_CONFIG_HOME/credstore.encrypted/ search path nor
+  # the varlink decryption helper, so it searches the root-owned system
+  # credstore directories instead and the unit dies with 243/CREDENTIALS
+  # "Permission denied". The systemd-creds command works on 257 because
+  # it delegates decryption to the privileged io.systemd.Credentials
+  # varlink service, which is the same mechanism a 258 service manager
+  # uses on our behalf.
+  #
+  # Revisit once Debian carries systemd 258 or later: drop this pipeline
+  # and restore LoadCredentialEncrypted= in kinit-redhat.service, reading
+  # the password from $CREDENTIALS_DIRECTORY.
+  systemd-creds --user --uid="$(id -u)" \
+                --name="{{ redhat_ipa_password_filename }}" \
+                decrypt "$password_file" - \
+    | kinit "{{ redhat_ipa_username }}@IPA.REDHAT.COM" > /dev/null
+
 fi
 
-password_file="${CREDENTIALS_DIRECTORY}/{{ redhat_ipa_password_filename }}"
-
-if [[ ! -r "$password_file" ]]
+# Report the ticket when run from a terminal, so a direct invocation
+# never looks like it did nothing. The timer runs this every few minutes,
+# so stay out of the journal otherwise.
+if [[ -t 1 ]]
 then
-  echo "Credential file is missing or unreadable: {{ redhat_ipa_password_filename }}" >&2
-  exit 1
+  klist
 fi
-
-kinit "{{ redhat_ipa_username }}@IPA.REDHAT.COM" < "$password_file" > /dev/null
