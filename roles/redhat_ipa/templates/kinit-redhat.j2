@@ -1,0 +1,28 @@
+#!/usr/bin/bash
+
+set -euo pipefail
+
+# This script needs to be invoked through its systemd service unit to
+# decrypt the Kerberos password. This can be detected by the presence
+# of a CREDENTIALS_DIRECTORY variable. If absent - meaning the script
+# was invoked directly - invoke itself through systemd.
+#
+# The service unit skips the kinit when a valid ticket already exists
+# (see its ExecCondition), so report the ticket either way rather than
+# leaving a direct invocation looking like it did nothing.
+if [[ -z "${CREDENTIALS_DIRECTORY:-}" ]]
+then
+  systemctl --user start kinit-redhat.service
+  exec klist
+fi
+
+password_file="${CREDENTIALS_DIRECTORY}/{{ redhat_ipa_password_filename }}"
+
+if [[ ! -r "$password_file" ]]
+then
+  echo "Credential file is missing or unreadable: {{ redhat_ipa_password_filename }}" >&2
+  exit 1
+fi
+
+kinit "{{ redhat_ipa_username }}@IPA.REDHAT.COM" < "$password_file" > /dev/null
+systemctl --user start krenew.service
