@@ -3,6 +3,7 @@
   ansible.builtin.apt:
     name:
       - xfce4
+      - xfce4-screensaver
       - xfce4-whiskermenu-plugin
       - apt-config-icons-hidpi
       - dconf-cli
@@ -44,11 +45,12 @@
 - name: Remove unwanted packages
   ansible.builtin.apt:
     name:
-      - atril      # replaced by evince
-      - parole     # replaced by org.videolan.VLC
-      - xarchiver  # replaced by file-roller
-      - xsane      # replaced by org.gnome.SimpleScan
-      - xterm      # replaced by xfce4-terminal
+      - atril         # replaced by evince
+      - light-locker  # replaced by xfce4-screensaver
+      - parole        # replaced by org.videolan.VLC
+      - xarchiver     # replaced by file-roller
+      - xsane         # replaced by org.gnome.SimpleScan
+      - xterm         # replaced by xfce4-terminal
     autoremove: true
     purge: true
     state: absent
@@ -114,6 +116,11 @@
       property: /xfce4-power-manager/show-tray-icon
       value: true
       value_type: bool
+    #### xfce4-session
+    - channel: xfce4-session
+      property: /general/LockCommand
+      value: xfce4-screensaver-command --lock
+      value_type: string
     ### xfwm4
     - channel: xfwm4
       property: /general/activate_action
