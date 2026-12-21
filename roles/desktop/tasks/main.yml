@@ -111,6 +111,19 @@
       property: /automount-media/enabled
       value: true
       value_type: bool
+    ### xfce4-keyboard-shortcuts
+    - channel: xfce4-keyboard-shortcuts
+      property: /commands/custom/Calculator
+      value: gnome-calculator
+      value_type: string
+    - channel: xfce4-keyboard-shortcuts
+      property: /xfwm4/custom/<Super>Left
+      value: move_window_to_monitor_left_key
+      value_type: string
+    - channel: xfce4-keyboard-shortcuts
+      property: /xfwm4/custom/<Super>Right
+      value: move_window_to_monitor_right_key
+      value_type: string
     ### xfce4-power-manager
     - channel: xfce4-power-manager
       property: /xfce4-power-manager/show-tray-icon
@@ -131,6 +144,10 @@
       value: "|HMC"
       value_type: string
     - channel: xfwm4
+      property: /general/snap_to_windows
+      value: true
+      value_type: bool
+    - channel: xfwm4
       property: /general/vblank_mode
       value: off
       value_type: string
@@ -144,6 +161,10 @@
       value_type: string
       force_array: true
     ### xsettings
+    - channel: xsettings
+      property: /Gtk/CursorThemeName
+      value: Adwaita
+      value_type: string
     - channel: xsettings
       property: /Gtk/DecorationLayout
       value: :minimize,maximize,close
