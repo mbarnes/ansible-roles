@@ -47,7 +47,7 @@
       - atril      # replaced by evince
       - parole     # replaced by org.videolan.VLC
       - xarchiver  # replaced by file-roller
-      - xsane
+      - xsane      # replaced by org.gnome.SimpleScan
       - xterm      # replaced by xfce4-terminal
     autoremove: true
     purge: true
@@ -100,6 +100,7 @@
     force_array: "{{ item.force_array | default(false) }}"
     state: "{{ item.state | default('present') }}"
   loop:
+    ### thunar-volman
     - channel: thunar-volman
       property: /automount-drives/enabled
       value: true
@@ -108,10 +109,12 @@
       property: /automount-media/enabled
       value: true
       value_type: bool
+    ### xfce4-power-manager
     - channel: xfce4-power-manager
       property: /xfce4-power-manager/show-tray-icon
       value: true
       value_type: bool
+    ### xfwm4
     - channel: xfwm4
       property: /general/activate_action
       value: none
@@ -133,6 +136,7 @@
       value: "{{ desktop_workspace_names }}"
       value_type: string
       force_array: true
+    ### xsettings
     - channel: xsettings
       property: /Gtk/DecorationLayout
       value: :minimize,maximize,close
