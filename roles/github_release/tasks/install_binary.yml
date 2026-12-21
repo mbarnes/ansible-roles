@@ -1,0 +1,10 @@
+---
+# Nothing to unpack, so the asset is fetched straight to its destination.
+# get_url compares the checksum against the file already there, which
+# makes this both idempotent and self-updating when a release lands.
+- name: "{{ github_release_repo }} : Install a plain executable"
+  ansible.builtin.get_url:
+    url: "{{ github_release_asset.browser_download_url }}"
+    checksum: "{{ github_release_asset.digest | default(omit, true) }}"
+    dest: "{{ xdg_executable_home }}/{{ github_release_binary_name }}"
+    mode: u=rwx,g=rx,o=rx

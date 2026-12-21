@@ -1,0 +1,55 @@
+---
+- name: "{{ github_release_repo }} : Install from a compressed file"
+  block:
+
+    - name: "{{ github_release_repo }} : Ensure the compression format is supported"
+      ansible.builtin.assert:
+        that: github_release_asset.name | splitext | last | lower | replace('.', '') in github_release_decompressors
+        fail_msg: >-
+          No decompressor is known for {{ github_release_asset.name }}. Add
+          one to github_release_decompressors.
+
+    - name: "{{ github_release_repo }} : Create a scratch directory"
+      ansible.builtin.tempfile:
+        state: directory
+      register: github_release_temp_dir
+      changed_when: false
+
+    - name: "{{ github_release_repo }} : Download the compressed file"
+      ansible.builtin.get_url:
+        url: "{{ github_release_asset.browser_download_url }}"
+        checksum: "{{ github_release_asset.digest | default(omit, true) }}"
+        dest: "{{ github_release_temp_dir.path }}/{{ github_release_asset.name }}"
+        mode: u=rw,g=r,o=r
+      changed_when: false
+
+    # unarchive cannot handle a lone compressed file, only an archive, so
+    # these are decompressed with the matching tool. --keep leaves the
+    # download in place, which keeps this step repeatable.
+    - name: "{{ github_release_repo }} : Decompress the file"
+      ansible.builtin.command:
+        argv:
+          - "{{ github_release_decompressors[github_release_asset.name | splitext | last | lower | replace('.', '')] }}"
+          - --decompress
+          - --keep
+          - --force
+          - "{{ github_release_temp_dir.path }}/{{ github_release_asset.name }}"
+      changed_when: false
+
+    - name: "{{ github_release_repo }} : Install the decompressed executable"
+      ansible.builtin.copy:
+        # Decompressing drops the suffix, so the result sits beside the
+        # download under the asset's name without it.
+        src: "{{ github_release_temp_dir.path }}/{{ github_release_asset.name | splitext | first }}"
+        dest: "{{ xdg_executable_home }}/{{ github_release_binary_name }}"
+        mode: u=rwx,g=rx,o=rx
+        remote_src: true
+
+  always:
+
+    - name: "{{ github_release_repo }} : Remove the scratch directory"
+      ansible.builtin.file:
+        path: "{{ github_release_temp_dir.path }}"
+        state: absent
+      when: github_release_temp_dir.path is defined
+      changed_when: false

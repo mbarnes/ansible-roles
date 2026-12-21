@@ -1,0 +1,94 @@
+---
+# Picks one asset out of github_release_latest and records it as
+# github_release_asset, along with the github_release_kind that says how
+# to install it. Kept apart from main.yml so that choosing an asset and
+# installing it stay independent: a new archive format costs a task file
+# and a line of preference, not a new matching rule here.
+
+# Throw out everything that is not an installable Linux payload before
+# looking at architectures, so later steps only consider assets this role
+# could actually install. An empty github_release_asset_regex matches
+# everything, so the caller's own filter needs no special case.
+- name: "{{ github_release_repo }} : Discard unusable release assets"
+  ansible.builtin.set_fact:
+    github_release_candidates: >-
+      {{ github_release_latest.json.assets
+         | rejectattr('name', 'search', github_release_sidecar_regex)
+         | rejectattr('name', 'search', github_release_foreign_os_regex)
+         | rejectattr('name', 'search', github_release_foreign_format_regex)
+         | selectattr('name', 'search', github_release_asset_regex)
+         | list }}
+
+# Prefer assets naming this machine's architecture. Where there are none,
+# fall back only to assets naming no architecture at all: an empty list is
+# falsy, so the second expression applies only when the first found
+# nothing. Falling back to another architecture is never right, and doing
+# so was how an amd64 deb could be queued for an arm64 host.
+- name: "{{ github_release_repo }} : Narrow release assets to this architecture"
+  ansible.builtin.set_fact:
+    github_release_candidates: >-
+      {{ github_release_candidates | selectattr('name', 'search', github_release_arch_regex) | list
+         or github_release_candidates | rejectattr('name', 'search', github_release_any_arch_regex) | list }}
+
+# Group by install method so the preference list decides how to install,
+# rather than the selection rules deciding it as a side effect.
+- name: "{{ github_release_repo }} : Group release assets by install method"
+  ansible.builtin.set_fact:
+    github_release_by_kind:
+      deb: "{{ github_release_candidates | selectattr('name', 'search', github_release_deb_regex) | list }}"
+      tar: "{{ github_release_candidates | selectattr('name', 'search', github_release_tar_regex) | list }}"
+      zip: "{{ github_release_candidates | selectattr('name', 'search', github_release_zip_regex) | list }}"
+      bare: "{{ github_release_candidates | rejectattr('name', 'search', github_release_packaged_regex) | list }}"
+      compressed: >-
+        {{ github_release_candidates
+           | selectattr('name', 'search', github_release_compressed_regex)
+           | rejectattr('name', 'search', github_release_tar_regex)
+           | list }}
+
+- name: "{{ github_release_repo }} : Choose an install method"
+  ansible.builtin.set_fact:
+    github_release_kind: "{{ item }}"
+  when:
+    - github_release_kind == none
+    - github_release_by_kind[item] | length > 0
+  loop: "{{ github_release_kind_preference }}"
+
+# Listing what was on offer turns "this role broke again" into a one-line
+# diagnosis, and usually points straight at the right value for
+# github_release_asset_regex.
+- name: "{{ github_release_repo }} : Ensure there is a usable asset"
+  ansible.builtin.assert:
+    that: github_release_kind != none
+    fail_msg: >-
+      The latest {{ github_release_name | default(github_release_repo) }}
+      release has no asset this role can install on {{ dpkg_architecture }}.
+      It published: {{ github_release_latest.json.assets | map(attribute='name') | join(', ') }}
+
+# Pass over the deprioritized variants unless they are all that is on
+# offer. This runs before the Linux preference below, not after: bat
+# ships "bat_0.27.0_amd64.deb" alongside "bat-musl_0.27.0_musl-linux-amd64.deb",
+# and preferring the labelled one first would single out the musl build
+# and leave nothing for this step to reject.
+- name: "{{ github_release_repo }} : Pass over deprioritized asset variants"
+  ansible.builtin.set_fact:
+    github_release_finalists: >-
+      {{ github_release_by_kind[github_release_kind]
+         | rejectattr('name', 'search', github_release_deprioritize_regex) | list
+         or github_release_by_kind[github_release_kind] }}
+
+# Where a project labels its Linux build, take it. This is a tie-break
+# within the chosen kind rather than a filter applied earlier, because a
+# project may label a zip "linux" while leaving its deb unlabelled, and
+# the deb is still the better asset. Preferring the labelled build is
+# also what keeps something like restic's DragonFly BSD build from being
+# picked by accident, without having to name every operating system.
+#
+# Sort last so that a remaining tie breaks the same way on every host and
+# every run.
+- name: "{{ github_release_repo }} : Choose a release asset"
+  ansible.builtin.set_fact:
+    github_release_asset: >-
+      {{ (github_release_finalists
+          | selectattr('name', 'search', github_release_linux_regex) | list
+          or github_release_finalists)
+         | sort(attribute='name') | first }}

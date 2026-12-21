@@ -1,0 +1,84 @@
+---
+- name: "{{ github_release_repo }} : Install from an archive"
+  block:
+
+    # unarchive shells out to unzip for zip files, and Debian does not
+    # install it by default.
+    - name: "{{ github_release_repo }} : Add unzip package"
+      ansible.builtin.apt:
+        name:
+          - unzip
+      become: true
+      when: github_release_kind == 'zip'
+
+    - name: "{{ github_release_repo }} : Create a scratch directory"
+      ansible.builtin.tempfile:
+        state: directory
+      register: github_release_temp_dir
+      changed_when: false
+
+    - name: "{{ github_release_repo }} : Download the archive"
+      ansible.builtin.get_url:
+        url: "{{ github_release_asset.browser_download_url }}"
+        checksum: "{{ github_release_asset.digest | default(omit, true) }}"
+        dest: "{{ github_release_temp_dir.path }}/{{ github_release_asset.name }}"
+        mode: u=rw,g=r,o=r
+      changed_when: false
+
+    - name: "{{ github_release_repo }} : Unpack the archive"
+      ansible.builtin.unarchive:
+        src: "{{ github_release_temp_dir.path }}/{{ github_release_asset.name }}"
+        dest: "{{ github_release_temp_dir.path }}"
+        remote_src: true
+      changed_when: false
+
+    # Projects disagree about whether the executable sits at the archive
+    # root or under a versioned directory, so search for it by name rather
+    # than make every caller work out a path. github_release_binary_path
+    # overrides this for archives holding several like-named files.
+    - name: "{{ github_release_repo }} : Locate the executable within the archive"
+      ansible.builtin.find:
+        paths: "{{ github_release_temp_dir.path }}"
+        patterns: "{{ github_release_binary_name }}"
+        file_type: file
+        recurse: true
+      register: github_release_found
+      when: github_release_binary_path is not defined
+
+    - name: "{{ github_release_repo }} : Ensure the executable was found"
+      ansible.builtin.assert:
+        that: github_release_found.files | length == 1
+        fail_msg: >-
+          Found {{ github_release_found.files | length }} files named
+          "{{ github_release_binary_name }}" in {{ github_release_asset.name }}.
+          Set github_release_binary_path to the path of the executable
+          within the archive.
+      when: github_release_binary_path is not defined
+
+    - name: "{{ github_release_repo }} : Note the caller's path to the executable"
+      ansible.builtin.set_fact:
+        github_release_source_path: "{{ github_release_temp_dir.path }}/{{ github_release_binary_path }}"
+      when: github_release_binary_path is defined
+
+    - name: "{{ github_release_repo }} : Note where the executable was found"
+      ansible.builtin.set_fact:
+        github_release_source_path: "{{ github_release_found.files[0].path }}"
+      when: github_release_binary_path is not defined
+
+    - name: "{{ github_release_repo }} : Install the executable from the archive"
+      ansible.builtin.copy:
+        # remote_src, because the archive was unpacked on the managed host
+        # rather than on the controller.
+        src: "{{ github_release_source_path }}"
+        dest: "{{ xdg_executable_home }}/{{ github_release_binary_name }}"
+        mode: u=rwx,g=rx,o=rx
+        remote_src: true
+
+  always:
+
+    - name: "{{ github_release_repo }} : Remove the scratch directory"
+      ansible.builtin.file:
+        path: "{{ github_release_temp_dir.path }}"
+        state: absent
+      when: github_release_temp_dir.path is defined
+      changed_when: false

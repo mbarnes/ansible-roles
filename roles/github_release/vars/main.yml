@@ -1,0 +1,115 @@
+---
+# GitHub enforces no naming convention on release assets, so rather than
+# match the shapes known to work, these patterns discard what is known not
+# to work and rank whatever survives. A project that still defeats them
+# needs only github_release_asset_regex set by its caller.
+#
+# Every pattern here is matched against an asset's file name with a
+# leading (?i), because capitalization is one more thing projects disagree
+# about: "k9s_Linux_amd64.tar.gz" and "yq_linux_amd64" are both real.
+
+# Assets that accompany a payload rather than being one: detached
+# signatures, checksum files, bills of material and debug symbols.
+github_release_sidecar_regex: >-
+  (?i)(\.(asc|sig|pem|sha[0-9]*|md5|json|txt|sbom)$|sums?\.txt$|checksums|[-_.]symbols[-_.])
+
+# Assets built for an operating system other than Linux. Matched on word
+# boundaries so that short names stay safe: bare "win" cannot match
+# inside "darwin", and "aix" cannot match inside a longer word.
+#
+# This list will never be complete, which is what github_release_linux_regex
+# below is for. It only has to catch projects that tag their other builds
+# without tagging the Linux one.
+github_release_foreign_os_regex: >-
+  (?i)(?<![a-z0-9])(darwin|osx|macos|apple|windows|win32|win64|win|freebsd|openbsd|netbsd|dragonfly|illumos|solaris|android|aix|plan9|hurd|wasm)(?![a-z0-9])
+
+# Assets a project explicitly labels as Linux. Used to break ties rather
+# than to filter, because plenty of projects ship a Linux-only asset with
+# no operating system in its name at all.
+github_release_linux_regex: '(?i)(?<![a-z0-9])linux(?![a-z0-9])'
+
+# Package formats this role has no way to install.
+github_release_foreign_format_regex: >-
+  (?i)\.(rpm|dmg|exe|msi|pkg|nupkg|apk|snap)$
+
+# How projects spell the architectures dpkg calls amd64 and arm64.
+github_release_arch_aliases:
+  amd64:
+    - amd64
+    - x86_64
+    - x86-64
+    - x64
+  arm64:
+    - arm64
+    - aarch64
+
+# Every architecture token worth recognizing, used only to decide whether
+# an asset names an architecture at all. One that names none is assumed to
+# run anywhere; one that names a different architecture is never a usable
+# substitute for the one wanted.
+github_release_known_arch_tokens:
+  - amd64
+  - x86_64
+  - x86-64
+  - x64
+  - arm64
+  - aarch64
+  - armv6
+  - armv7
+  - armhf
+  - arm
+  - "386"
+  - i386
+  - i686
+  - ppc64le
+  - s390x
+  - riscv64
+  - loong64
+  - mips64le
+
+# An architecture may appear anywhere in an asset name, but must not be
+# part of a longer word: "arm" must not match "armhf", and "x64" must not
+# match "linux64".
+github_release_arch_regex: >-
+  (?i)(?<![a-z0-9])({{ github_release_arch_aliases[dpkg_architecture] | join('|') }})(?![a-z0-9])
+
+github_release_any_arch_regex: >-
+  (?i)(?<![a-z0-9])({{ github_release_known_arch_tokens | join('|') }})(?![a-z0-9])
+
+# How to recognize each kind of asset. Anything matching none of the
+# packaged formats is assumed to be a plain executable, which is what lets
+# an asset like "ocm-linux-amd64" or "kind-linux-amd64" be installed
+# without the role knowing anything about those projects.
+github_release_deb_regex: '(?i)\.deb$'
+github_release_tar_regex: '(?i)\.(tar\.(gz|xz|bz2|zst)|tgz|txz|tbz2)$'
+github_release_zip_regex: '(?i)\.zip$'
+github_release_compressed_regex: '(?i)\.(gz|xz|bz2|zst)$'
+github_release_packaged_regex: >-
+  (?i)\.(deb|zip|tar\.(gz|xz|bz2|zst)|tgz|txz|tbz2|gz|xz|bz2|zst)$
+
+# Variants to pass over when an otherwise equivalent asset exists without
+# them. A musl build still works, so this only breaks ties: projects that
+# ship nothing else still get installed.
+github_release_deprioritize_regex: '(?i)(musl|[-_.]debug[-_.])'
+
+# Authorization is only sent when the caller supplies a token, since an
+# empty one is rejected rather than ignored.
+github_release_api_headers: >-
+  {{ {'Accept': 'application/vnd.github+json'}
+     | combine({'Authorization': 'Bearer ' ~ github_release_api_token}
+               if github_release_api_token else {}) }}
+
+# Which task file installs each kind of asset.
+github_release_installers:
+  deb: install_deb.yml
+  bare: install_binary.yml
+  tar: install_archive.yml
+  zip: install_archive.yml
+  compressed: install_compressed.yml
+
+# Tools that decompress a single file, keyed by its suffix.
+github_release_decompressors:
+  gz: gzip
+  xz: xz
+  bz2: bzip2
+  zst: zstd

@@ -1,0 +1,33 @@
+---
+# Name to give the installed executable. Ignored for deb packages, which
+# carry their own file names.
+github_release_binary_name: "{{ github_release_repo }}"
+
+# Where the executable sits inside an archive, relative to the archive
+# root. Leave this undefined to search the unpacked tree for a file named
+# github_release_binary_name, which covers most projects.
+# github_release_binary_path:
+
+# An additional regular expression an asset name must match. Set this for
+# projects whose assets defeat the heuristics below, rather than teaching
+# the role about yet another naming convention.
+github_release_asset_regex: ""
+
+# Refuse to install an asset GitHub publishes no digest for, since its
+# download cannot then be verified. GitHub only began recording digests in
+# January 2026, so older releases have none.
+github_release_require_checksum: true
+
+# A GitHub API token, which raises the rate limit from 60 requests an
+# hour per address to 5000. Unauthenticated is fine for a handful of
+# repositories; set this from the vault if that limit ever starts biting.
+github_release_api_token: ""
+
+# Which kinds of asset to prefer, best first. A plain executable outranks
+# an archive because it needs neither unpacking nor a path hint.
+github_release_kind_preference:
+  - deb
+  - bare
+  - tar
+  - zip
+  - compressed

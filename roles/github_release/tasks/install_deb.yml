@@ -1,0 +1,39 @@
+---
+# Work that only touches the scratch directory is reported as unchanged
+# throughout these files, so that "changed" keeps meaning the managed host
+# changed. The install step at the end reports the real result.
+- name: "{{ github_release_repo }} : Install a deb package"
+  block:
+
+    - name: "{{ github_release_repo }} : Create a scratch directory"
+      ansible.builtin.tempfile:
+        state: directory
+      register: github_release_temp_dir
+      changed_when: false
+
+    - name: "{{ github_release_repo }} : Download the deb package"
+      ansible.builtin.get_url:
+        url: "{{ github_release_asset.browser_download_url }}"
+        # Omitted rather than left empty when GitHub publishes no digest,
+        # because get_url silently skips verification for an empty value.
+        # Reaching here with no digest means the caller asked for it.
+        checksum: "{{ github_release_asset.digest | default(omit, true) }}"
+        dest: "{{ github_release_temp_dir.path }}/{{ github_release_asset.name }}"
+        mode: u=rw,g=r,o=r
+      changed_when: false
+
+    - name: "{{ github_release_repo }} : Install the deb package"
+      ansible.builtin.apt:
+        deb: "{{ github_release_temp_dir.path }}/{{ github_release_asset.name }}"
+      become: true
+
+  always:
+
+    # tempfile does not clean up after itself, so every run used to leave
+    # another directory behind under /tmp.
+    - name: "{{ github_release_repo }} : Remove the scratch directory"
+      ansible.builtin.file:
+        path: "{{ github_release_temp_dir.path }}"
+        state: absent
+      when: github_release_temp_dir.path is defined
+      changed_when: false
