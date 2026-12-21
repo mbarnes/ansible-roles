@@ -91,6 +91,30 @@
   when: mozilla_firefox_preferences is defined
   block:
 
+    # The community.general.jc filter below is a Jinja filter, so it runs
+    # on the Ansible controller rather than on the target, and it needs
+    # the jc library (https://github.com/kellyjonbrazil/jc) importable
+    # there. The library is a separate dependency: the collection does not
+    # bundle it.
+    #
+    # Probe with the same interpreter running this playbook, which is the
+    # one that will import the library.
+    - name: Check for the jc library on the Ansible controller
+      ansible.builtin.command: "{{ ansible_playbook_python }} -c 'import jc'"
+      register: mozilla_firefox_jc_check
+      changed_when: false
+      failed_when: false
+      delegate_to: localhost
+      run_once: true
+
+    - name: Assert the jc library is present on the Ansible controller
+      ansible.builtin.assert:
+        that: mozilla_firefox_jc_check.rc == 0
+        fail_msg: >-
+          Setting Firefox preferences needs the jc library installed on the
+          Ansible controller, where "{{ ansible_playbook_python }}" can import
+          it. On Debian and Ubuntu, install the "jc" package.
+
     - name: Read profiles.ini
       ansible.builtin.slurp:
         src: "{{ mozilla_firefox_profiles_ini_path }}"
